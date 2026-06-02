@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hamro Weather - Local Forecasts</title>
+    
+    <!-- Leaflet map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+      /* Reset and basics */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        background-color: #f0f8ff;
+        color: #333;
+      }
+
+      /* Header layout */
+      header {
+        background: linear-gradient(135deg, rgba(147, 208, 226, 0.85) 0%, rgba(255, 255, 255, 0.7) 100%);
+        backdrop-filter: blur(15px);
+        -webkit-backdrop-filter: blur(15px);
+        padding: 20px 40px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 15px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        z-index: 10;
+        position: relative;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.6); 
+      }
+      
+      .title {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      header h1 {
+        font-family: 'Georgia', serif;
+        font-size: 2.2rem;
+        letter-spacing: 1.5px;
+        color: #1a1a1a;
+        margin: 0;
+      }
+
+      /* Navigation styling */
+      .top-links {
+        display: flex;
+        gap: 30px;
+      }
+
+      .top-links a {
+        text-decoration: none;
+        color: #555;
+        font-weight: 600;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+      }
+
+      .top-links a:hover {
+        color: rgb(37, 153, 248);
+      }
+
+      /* Hero container */
+      .herosection {
+        background-image: url('images/YELLOW.png');
+        background-repeat: no-repeat;
+        background-size: cover;
+        background-position: center;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Main layout content */
+      main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+        padding: 60px 20px;
+        background: rgba(152, 212, 252, 0.3);
+      }
+
+      /* Search layout */
+      .search-container {
+        background: #ffffff;
+        padding: 10px 15px 10px 25px;
+        border-radius: 40px;
+        display: flex;
+        gap: 15px;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        margin-bottom: 40px;
+        z-index: 2;
+        transition: transform 0.3s ease;
+      }
+      
+      .search-container:focus-within {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+      }
+
+      .search-container input {
+        border: none;
+        outline: none;
+        font-size: 1.1rem;
+        width: 280px;
+        background: transparent;
+        color: #333;
+      }
+
+      .search-container input::placeholder {
+        color: #999;
+      }
+
+      .search-container button {
+        background: rgb(37, 153, 248);
+        color: white;
+        border: none;
+        padding: 12px 25px;
+        border-radius: 30px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 1rem;
+        transition: background 0.3s ease;
+      }
+
+      .search-container button:hover {
+        background: rgb(24, 120, 200);
+      }
+
+      /* Main weather card */
+      #weatherCard {
+        display: none;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(15px);
+        padding: 40px;
+        border-radius: 20px;
+        text-align: center;
+        min-width: 380px;
+        z-index: 2;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+      }
+
+      #weatherCard img {
+        width: 120px;
+        height: 120px;
+        margin: 10px 0;
+      }
+
+      #cityName {
+        font-size: 1.8rem;
+        color: #222;
+        margin-bottom: 5px;
+      }
+
+      #temp {
+        font-size: 3.5rem;
+        color: #111;
+        margin: 10px 0;
+      }
+
+      .weather-details {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 25px;
+        padding-top: 25px;
+        border-top: 1px solid #eee;
+        font-size: 0.95rem;
+        color: #555;
+      }
+
+      .weather-details p strong {
+        display: block;
+        color: #222;
+        font-size: 1.1rem;
+        margin-top: 5px;
+      }
+
+      /* Toggle unit button */
+      #unitBtn {
+        margin-top: 30px;
+        padding: 12px;
+        cursor: pointer;
+        border: 2px solid #eee;
+        background: transparent;
+        color: #555;
+        border-radius: 10px;
+        font-weight: 600;
+        width: 100%;
+        transition: all 0.3s ease;
+      }
+
+      #unitBtn:hover {
+        background: #f8f9fa;
+        border-color: #ddd;
+        color: #222;
+      }
+
+      /* Status messages */
+      #errorMsg {
+        color: #d32f2f;
+        background: #ffebee;
+        padding: 12px 20px;
+        border-radius: 8px;
+        display: none;
+        margin-bottom: 20px;
+        font-weight: 500;
+        z-index: 2;
+        box-shadow: 0 2px 10px rgba(211, 47, 47, 0.1);
+      }
+
+      #loader {
+        display: none;
+        font-weight: 500;
+        color: #444;
+        margin-bottom: 20px;
+        z-index: 2;
+        font-size: 1.1rem;
+        background: white;
+        padding: 10px 20px;
+        border-radius: 20px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+      }
+
+      /* Map container styling */
+      .map-widget-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(15px);
+        padding: 20px;
+        border-radius: 20px;
+        width: 100%;
+        max-width: 380px;
+        margin-top: 25px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        z-index: 2;
+        border: 1px solid rgba(255, 255, 255, 0.6);
+      }
+
+      .map-title {
+        font-size: 1.1rem;
+        color: #222;
+        margin-bottom: 12px;
+        font-weight: 600;
+        text-align: center;
+        letter-spacing: 0.3px;
+      }
+
+      #nepal-weather-map {
+        width: 100%;
+        height: 280px;
+        border-radius: 12px;
+        background-color: #111;
+      }
+
+      /* Custom Leaflet style overrides */
+      .leaflet-control-layers {
+        font-family: inherit;
+        font-size: 13px;
+        border-radius: 8px !important;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important;
+      }
+      /* --- Contact Section Styles --- */
+      .contactMain {
+        max-width: 850px;
+        margin: 40px auto;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(15px);
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        overflow: hidden;
+      }
+
+      .contactHead {
+        color: #1a1a1a;
+        font-family: 'Segoe UI', system-ui, sans-serif;
+        font-size: 1.8rem;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        padding: 30px 20px 10px;
+        margin: 0;
+        text-align: center;
+      }
+
+      .form-content {
+        display: flex;
+        flex-wrap: wrap; /* Allows wrapping on smaller screens */
+        align-items: center;
+        padding: 20px 40px 40px;
+        gap: 40px;
+      }
+
+      .gojo {
+        flex: 1;
+        min-width: 250px;
+        display: flex;
+        justify-content: center;
+      }
+
+      .gojo img {
+        max-width: 100%;
+        height: auto;
+        object-fit: contain;
+        border-radius: 12px;
+      }
+
+      form {
+        flex: 1;
+        min-width: 280px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .input-group {
+        display: flex;
+        flex-direction: column;
+        text-align: left;
+      }
+
+      .name {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #555;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 6px;
+      }
+
+      /* Form Inputs */
+      form input {
+        width: 100%;
+        padding: 12px 15px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 1rem;
+        outline: none;
+        background: #fafafa;
+        transition: all 0.3s ease;
+      }
+
+      form input:focus {
+        border-color: rgb(37, 153, 248);
+        box-shadow: 0 0 0 3px rgba(37, 153, 248, 0.15);
+        background: #ffffff;
+      }
+
+      /* Buttons */
+      .button-group {
+        display: flex;
+        gap: 15px;
+        margin-top: 10px;
+      }
+
+      form button {
+        flex: 1;
+        padding: 12px;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: background 0.3s ease, transform 0.1s ease;
+      }
+
+      form button[type="submit"] {
+        background: rgb(37, 153, 248);
+        color: white;
+      }
+
+      form button[type="submit"]:hover {
+        background: rgb(24, 120, 200);
+      }
+
+      form button[type="reset"] {
+        background: #f1f3f5;
+        color: #555;
+      }
+
+      form button[type="reset"]:hover {
+        background: #e2e6ea;
+        color: #333;
+      }
+      
+    </style>
+  </head>
+  
+  <body>
+    <header>
+      <div class="title">
+        <img src="images/sun.png" alt="Weather Logo" style="height: 35px; width: 35px; margin-right: 15px;">
+        <h1>HAMRO WEATHER</h1>
+      </div>
+      <nav class="top-links">
+        <a href="index.html">Homepage</a>
+        <a href="about.html">About Us</a>
+        <a href="#contactHere">Contact</a>
+      </nav>
+    </header>
+
+    <div class="herosection">
+      <main id="mainArea">
+        
+        <div id="errorMsg"><span id="errorText"></span></div>
+        <div id="loader">Fetching current weather data...</div>
+
+        <div class="search-container">
+          <input
+            type="text"
+            id="cityInput"
+            placeholder="Search for a city..."
+            onkeypress="handleKeyPress(event)"
+          />
+          <button onclick="getWeather()">Search</button>
+        </div>
+
+        <div id="weatherCard">
+          <h2 id="cityName">--</h2>
+          <p id="dateTime" style="color: #666; margin-bottom: 10px">--</p>
+
+          <img id="weatherIcon" src="" alt="Current Weather Icon" />
+          <h1 id="temp">--°C</h1>
+          <p id="weatherDesc" style="text-transform: capitalize; font-weight: 600; font-size: 1.2rem; color: rgb(37, 153, 248);">
+            --
+          </p>
+          <p style="margin-bottom: 15px; color: #666; margin-top: 5px;">
+            Feels like: <strong id="feelsLike" style="color: #333;">--</strong>
+          </p>
+
+          <div class="weather-details">
+            <p>Humidity<br /><strong id="humidity">--</strong></p>
+            <p>Wind<br /><strong id="windSpeed">--</strong></p>
+            <p>Visibility<br /><strong id="visibility">--</strong></p>
+          </div>
+
+          <button id="unitBtn" onclick="toggleUnit()">Switch to °F</button>
+        </div>
+
+        <!-- Map section -->
+        <div class="map-widget-card">
+          <div class="map-title">Live Nepal Weather Radar</div>
+          <div id="nepal-weather-map"></div>
+        </div>
+        
+      </main>
+    </div>
+    
+    <!-- Leaflet map logic -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Radar logic integrations -->
+
+      <script src="config.js"></script>
+    <script>
+      const openWeatherMapKey = CONFIG.API_KEY;
+
+
+      // Setup default map coordinates
+      const nepalRadarMap = L.map('nepal-weather-map').setView([28.3949, 84.1240], 7);
+
+      // Apply base theme layer
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+          subdomains: 'abcd',
+          maxZoom: 11,
+          minZoom: 5
+      }).addTo(nepalRadarMap);
+
+      // Define standard weather layers
+      const precipitationLayer = L.tileLayer(`https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=${openWeatherMapKey}`, {
+          maxZoom: 11,
+          opacity: 0.85
+      });
+
+      const temperatureLayer = L.tileLayer(`https://tile.openweathermap.org/map/temp_new/{z}/{x}/{y}.png?appid=${openWeatherMapKey}`, {
+          maxZoom: 11,
+          opacity: 0.65
+      });
+
+      const windLayer = L.tileLayer(`https://tile.openweathermap.org/map/wind_new/{z}/{x}/{y}.png?appid=${openWeatherMapKey}`, {
+          maxZoom: 11,
+          opacity: 0.65
+      });
+
+      // Default active radar display
+      precipitationLayer.addTo(nepalRadarMap);
+
+      // Layer interface selection configurations
+      const weatherOverlayChoices = {
+          "🌧️ Rain / Precipitation": precipitationLayer,
+          "🌡️ Current Temperature": temperatureLayer,
+          "💨 Wind Speed Patterns": windLayer
+      };
+
+      // Inject custom switch controller
+      L.control.layers(null, weatherOverlayChoices, { collapsed: true }).addTo(nepalRadarMap);
+    </script>
+    <!-- <br><br> -->
+    <!-- Contact Section -->
+    <div class="contactMain">
+    <div id="contactHere"><h2 class="contactHead" >Contact Info</h2></div>
+      <div class="form-content">
+        
+        <div class="gojo">
+          <img src="images/gojo2.png" alt="Contact Illustration">
+        </div>
+        
+        <form>
+          <div class="input-group">
+            <label class="name">Name</label>
+            <input type="text" placeholder="Enter your name">
+          </div>
+          
+          <div class="input-group">
+            <label class="name">Phone No</label>
+            <input type="tel" placeholder="Enter your phone no">
+          </div>
+          
+          <div class="input-group">
+            <label class="name">Email ID</label>
+            <input type="email" placeholder="Enter your email id">
+          </div>
+          
+          <div class="button-group">
+            <button type="submit">Submit</button>
+            <button type="reset">Reset</button>
+          </div>
+        </form>
+        
+      </div>
+    </div>
+
+
+
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>
